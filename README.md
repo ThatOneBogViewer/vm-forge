@@ -4,6 +4,25 @@ VM Forge is a Tauri 2 + Rust desktop app for creating and managing QEMU/KVM virt
 
 > The VM runtime is Linux-specific (KVM/QEMU/VFIO). The desktop UI can be packaged for Windows and Linux, but starting VMs and passthrough require a Linux host.
 
+## Quickstart (one-line install)
+
+Pick your line and paste it into a terminal:
+
+| Platform | Command |
+|---|---|
+| **Debian / Ubuntu / Linux Mint / Pop!_OS** | `curl -fsSL https://raw.githubusercontent.com/ThatOneBogViewer/vm-forge/master/install.sh \| bash` |
+| **Fedora / Arch / any other Linux** | `curl -fsSL https://raw.githubusercontent.com/ThatOneBogViewer/vm-forge/master/install.sh \| bash` |
+| **Windows** | `powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/ThatOneBogViewer/vm-forge/master/install.ps1 \| iex"` |
+
+The Linux script detects your distro automatically and installs the right artifact:
+
+- Debian family → downloads the `.deb` and installs it with `apt`
+- Fedora, Arch, and everything else → installs the universal `.AppImage` to `~/.local/bin/vm-forge` and adds a desktop entry
+
+Pin a different version with `VMFORGE_VERSION=v1.0.0 curl ... | bash` (Linux) or `$env:VMFORGE_VERSION='v1.0.0'` (Windows).
+
+Manual installers are always available on the [releases page](https://github.com/ThatOneBogViewer/vm-forge/releases/latest).
+
 ## Highlights
 
 - **Master-grade dark UI**: dense control-center layout, refined typography, ambient lighting, responsive panels, and zero gradient slop.
