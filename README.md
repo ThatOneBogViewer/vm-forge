@@ -1,6 +1,8 @@
 # VM Forge
 **IMPORTANT!**
 If you want to use VM-Forge the right way please click Setup assistant after opening the app at the first time
+
+
 VM Forge is a Tauri 2 + Rust desktop app for creating and managing QEMU/KVM virtual machines on Linux, with a focus on GPU passthrough (VFIO) and a fast "pick an OS and go" workflow.
 
 > The VM runtime is Linux-specific (KVM/QEMU/VFIO). The desktop UI can be packaged for Windows and Linux, but starting VMs and passthrough require a Linux host.
