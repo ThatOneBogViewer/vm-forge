@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
+#[allow(dead_code)]
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "snake_case")]
 pub enum VmState {
@@ -123,8 +124,10 @@ pub struct HostInfo {
     pub virtio_available: bool,
     pub qemu_version: Option<String>,
     pub libvirt_available: bool,
+    pub is_linux: bool,
 }
 
+#[allow(dead_code)]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VmRuntime {
@@ -159,9 +162,49 @@ pub struct CreateVmRequest {
     pub custom_iso: Option<String>,
 }
 
+#[allow(dead_code)]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppState {
     pub vms: Vec<VmConfig>,
     pub runtimes: HashMap<String, VmRuntime>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LogEntry {
+    pub time: String,
+    pub level: String,
+    pub source: String,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SetupOptions {
+    pub language: String,
+    pub install_qemu: bool,
+    pub install_ovmf: bool,
+    pub install_swtpm: bool,
+    pub install_vfio: bool,
+    pub install_libvirt: bool,
+    pub configure_bridge: bool,
+    pub bridge_name: String,
+    pub gpu_addresses: Vec<String>,
+}
+
+impl Default for SetupOptions {
+    fn default() -> Self {
+        Self {
+            language: "en".into(),
+            install_qemu: true,
+            install_ovmf: true,
+            install_swtpm: true,
+            install_vfio: false,
+            install_libvirt: true,
+            configure_bridge: false,
+            bridge_name: "br0".into(),
+            gpu_addresses: Vec::new(),
+        }
+    }
 }

@@ -1,31 +1,54 @@
 use crate::models::*;
+#[cfg(target_os = "linux")]
 use crate::storage;
+#[cfg(target_os = "linux")]
 use crate::system;
 use anyhow::{anyhow, Result};
-use std::collections::HashMap;
-use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
-use std::sync::Mutex;
+use std::path::Path;
+use std::process::Child;
+#[cfg(target_os = "linux")]
+use std::process::{Command, Stdio};
 
+#[allow(dead_code)]
 pub struct VmProcess {
     pub child: Child,
     pub vnc_port: Option<u16>,
 }
 
+#[cfg(target_os = "linux")]
 fn qemu_bin() -> String {
     "qemu-system-x86_64".to_string()
 }
 
 pub fn create_disk(path: &Path, size_gb: u32) -> Result<()> {
     if let Some(parent) = path.parent() { std::fs::create_dir_all(parent)?; }
-    let status = Command::new("qemu-img")
-        .args(["create", "-f", "qcow2", &path.to_string_lossy(), &format!("{}G", size_gb)])
-        .stdout(Stdio::null())
-        .status()?;
-    if !status.success() { return Err(anyhow!("qemu-img create failed")); }
+
+    #[cfg(target_os = "linux")]
+    {
+        let status = Command::new("qemu-img")
+            .args(["create", "-f", "qcow2", &path.to_string_lossy(), &format!("{}G", size_gb)])
+            .stdout(Stdio::null())
+            .status()?;
+        if !status.success() { return Err(anyhow!("qemu-img create failed")); }
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    {
+        // Non-Linux builds can manage VM configs and generate setup scripts, but
+        // cannot execute KVM. Create a sparse placeholder so the wizard works;
+        // a real QCOW2 disk is created when this config is used on a Linux host.
+        let file = std::fs::OpenOptions::new()
+            .create(true)
+            .write(true)
+            .truncate(true)
+            .open(path)?;
+        file.set_len(size_gb as u64 * 1024 * 1024 * 1024)?;
+    }
+
     Ok(())
 }
 
+#[cfg(target_os = "linux")]
 pub fn build_args(vm: &VmConfig, for_install: bool) -> Result<Vec<String>> {
     let mut args: Vec<String> = Vec::new();
 
@@ -202,6 +225,7 @@ pub fn build_args(vm: &VmConfig, for_install: bool) -> Result<Vec<String>> {
     Ok(args)
 }
 
+#[cfg(target_os = "linux")]
 pub fn spawn_swtpm(vm: &VmConfig) -> Result<Child> {
     let tpm_path = storage::tpm_dir().join(&vm.id);
     std::fs::create_dir_all(&tpm_path)?;
@@ -224,6 +248,14 @@ pub fn spawn_swtpm(vm: &VmConfig) -> Result<Child> {
     Ok(child)
 }
 
+#[cfg(not(target_os = "linux"))]
+pub fn start_vm(_vm: &VmConfig, _install: bool) -> Result<(Child, Option<Child>)> {
+    Err(anyhow!(
+        "VM execution requires a Linux host with KVM/QEMU. This build can manage configurations and generate setup scripts, but cannot start virtual machines here."
+    ))
+}
+
+#[cfg(target_os = "linux")]
 pub fn start_vm(vm: &VmConfig, install: bool) -> Result<(Child, Option<Child>)> {
     let mut tpm_child = None;
     if vm.tpm {
@@ -231,10 +263,18 @@ pub fn start_vm(vm: &VmConfig, install: bool) -> Result<(Child, Option<Child>)> 
     }
 
     let args = build_args(vm, install)?;
-    let child = Command::new(qemu_bin())
-        .args(&args)
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
+    let mut cmd = Command::new(qemu_bin());
+    cmd.args(&args).stdout(Stdio::null());
+
+    // Keep QEMU diagnostics in a log file instead of discarding them.
+    let _ = std::fs::create_dir_all(storage::data_dir());
+    let log_path = storage::data_dir().join(format!("qemu-{}.log", vm.id));
+    match std::fs::File::create(&log_path) {
+        Ok(f) => { cmd.stderr(Stdio::from(f)); }
+        Err(_) => { cmd.stderr(Stdio::null()); }
+    }
+
+    let child = cmd
         .spawn()
         .map_err(|e| anyhow!("Failed to start QEMU (is qemu-system-x86_64 installed?): {}", e))?;
 

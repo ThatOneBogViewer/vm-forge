@@ -14,7 +14,9 @@ const I18N = {
       vms: "Virtual Machines",
       create: "New Machine",
       gpu: "GPU Passthrough",
+      setup: "Setup Assistant",
       host: "Host & Setup",
+      logs: "Logs",
     },
     status: {
       kvmOk: "KVM available",
@@ -184,6 +186,9 @@ const I18N = {
       eyebrow: "Diagnostics",
       title: "Host & <span class=\"accent\">Setup</span>",
       sub: "System checks and one-click setup script generation for KVM/QEMU/VFIO on Linux.",
+      linuxRequiredTitle: "Linux host required.",
+      linuxRequiredText: "This Windows build can create VM configs, download ISOs and generate VFIO scripts. Starting VMs requires a Linux host with KVM/QEMU.",
+      linuxOnly: "Start requires Linux host",
       available: "Available",
       missing: "Missing",
       enabled: "Enabled",
@@ -209,6 +214,83 @@ const I18N = {
       generateScript: "Generate setup script",
       copyClipboard: "Copy to clipboard",
     },
+    assistant: {
+      eyebrow: "Guided configuration",
+      title: 'Setup <span class="accent">Assistant</span>',
+      sub: "Choose your language, tailor the Linux host setup, and generate a reviewable script in four clean steps.",
+      heroTitle: "Build the host your VMs deserve.",
+      heroText: "VM Forge prepares the KVM/QEMU stack, optional VFIO passthrough, and network bridges without ever running root commands behind your back.",
+      step1: "Language",
+      step2: "Customize",
+      step3: "Review",
+      step4: "Finish",
+      ready: "Ready to generate",
+      languageTitle: "Start with your language",
+      languageText: "The whole interface and the generated setup notes follow this choice. You can switch later in the title bar.",
+      english: "English",
+      englishText: "International English interface and script comments.",
+      german: "Deutsch",
+      germanText: "Deutsche Oberfläche und deutsche Skript-Hinweise.",
+      activeLanguage: "Selected language",
+      applyLanguage: "Apply language",
+      hostProfile: "Detected host profile",
+      step2Title: "Customize the setup",
+      step2Text: "Only enable what your machine actually needs. Every choice is reflected in the generated script.",
+      components: "Components",
+      componentQemu: "QEMU / KVM core",
+      componentQemuHint: "Virtualization daemon, disk tools and machine emulator.",
+      componentOvmf: "OVMF / UEFI firmware",
+      componentOvmfHint: "Required for modern UEFI guests and Windows 11.",
+      componentSwtpm: "SWTPM",
+      componentSwtpmHint: "Virtual TPM for Windows 11 installation.",
+      componentLibvirt: "Libvirt + Virt Manager",
+      componentLibvirtHint: "Optional GUI and service management layer.",
+      componentVfio: "VFIO / IOMMU passthrough",
+      componentVfioHint: "Kernel options and modprobe config for real GPU assignment.",
+      componentBridge: "Network bridge",
+      componentBridgeHint: "Adds bridge utilities and a safe bridge template.",
+      bridgeName: "Bridge name",
+      gpuAddresses: "GPU / audio PCI addresses",
+      gpuAddressesHint: "Comma separated, e.g. 0000:01:00.0, 0000:01:00.1. Leave empty to write a TODO placeholder.",
+      step3Title: "Review your build",
+      step3Text: "VM Forge writes a plain bash script. Read it, adjust it, then run it yourself on the Linux host.",
+      reviewLanguage: "Language",
+      reviewComponents: "Selected components",
+      reviewBridge: "Bridge",
+      reviewGpu: "PCI devices",
+      noneSelected: "None",
+      generateScript: "Generate setup script",
+      regenerateScript: "Regenerate script",
+      scriptWaiting: "# Choose your options and generate a setup script.",
+      step4Title: "Ready for the Linux host",
+      step4Text: "Copy the script to your Linux machine, review it once more, and execute it with bash. Reboot if GRUB, VFIO or bridge settings changed.",
+      copyScript: "Copy script",
+      openGpuPage: "Open GPU page",
+      backToWorkspace: "Back to workspace",
+      rootNotice: "VM Forge never executes sudo commands. You stay in control.",
+      next: "Continue",
+      back: "Back",
+      finish: "Finish",
+    },
+    logs: {
+      eyebrow: "Observability",
+      title: 'Activity <span class="accent">Logs</span>',
+      sub: "A live record of VM actions, downloads, script generation and errors, stored locally with the VM data.",
+      refresh: "Refresh logs",
+      clear: "Clear logs",
+      all: "All",
+      info: "Info",
+      success: "Success",
+      warn: "Warn",
+      error: "Error",
+      empty: "No log entries yet. Actions you take in VM Forge appear here.",
+      time: "Time",
+      level: "Level",
+      source: "Source",
+      message: "Message",
+      entries: "entries",
+      cleared: "Log cleared.",
+    },
     alerts: {
       noIso: 'No ISO attached to this VM. Download the OS from the "New Machine" flow or attach a custom ISO first.\n\nTip: create a new VM with the same OS, or download the ISO and then recreate/attach.',
       deleteConfirm: 'Delete "{name}"? This removes the VM config and its disk image.',
@@ -229,7 +311,9 @@ const I18N = {
       vms: "Virtuelle Maschinen",
       create: "Neue Maschine",
       gpu: "GPU-Passthrough",
+      setup: "Setup-Assistent",
       host: "Host & Setup",
+      logs: "Protokolle",
     },
     status: {
       kvmOk: "KVM verfügbar",
@@ -399,6 +483,9 @@ const I18N = {
       eyebrow: "Diagnose",
       title: "Host & <span class=\"accent\">Setup</span>",
       sub: "Systemchecks und Setup-Skript-Generierung für KVM/QEMU/VFIO unter Linux.",
+      linuxRequiredTitle: "Linux-Host erforderlich.",
+      linuxRequiredText: "Dieser Windows-Build kann VM-Konfigurationen erstellen, ISOs herunterladen und VFIO-Skripte erzeugen. Zum Starten von VMs ist ein Linux-Host mit KVM/QEMU nötig.",
+      linuxOnly: "Start erfordert Linux-Host",
       available: "Verfügbar",
       missing: "Fehlt",
       enabled: "Aktiviert",
@@ -424,6 +511,83 @@ const I18N = {
       generateScript: "Setup-Skript erzeugen",
       copyClipboard: "In Zwischenablage kopieren",
     },
+    assistant: {
+      eyebrow: "Geführte Konfiguration",
+      title: 'Setup-<span class="accent">Assistent</span>',
+      sub: "Sprache wählen, Linux-Setup anpassen und in vier klaren Schritten ein prüfbares Skript erzeugen.",
+      heroTitle: "Bau den Host, den deine VMs verdienen.",
+      heroText: "VM Forge bereitet KVM/QEMU, optionales VFIO-Passthrough und Netzwerk-Bridges vor – ohne versteckte Root-Befehle.",
+      step1: "Sprache",
+      step2: "Anpassen",
+      step3: "Prüfen",
+      step4: "Fertig",
+      ready: "Bereit zum Erzeugen",
+      languageTitle: "Beginne mit deiner Sprache",
+      languageText: "Die gesamte Oberfläche und die Skript-Hinweise folgen dieser Wahl. Du kannst sie später in der Titelleiste ändern.",
+      english: "English",
+      englishText: "Internationale englische Oberfläche und Skript-Hinweise.",
+      german: "Deutsch",
+      germanText: "Deutsche Oberfläche und deutsche Skript-Hinweise.",
+      activeLanguage: "Gewählte Sprache",
+      applyLanguage: "Sprache anwenden",
+      hostProfile: "Erkanntes Host-Profil",
+      step2Title: "Setup anpassen",
+      step2Text: "Aktiviere nur, was dein System wirklich braucht. Jede Auswahl erscheint im erzeugten Skript.",
+      components: "Komponenten",
+      componentQemu: "QEMU / KVM-Kern",
+      componentQemuHint: "Virtualisierungs-Daemon, Datenträger-Tools und Maschinen-Emulator.",
+      componentOvmf: "OVMF / UEFI-Firmware",
+      componentOvmfHint: "Für moderne UEFI-Gäste und Windows 11 nötig.",
+      componentSwtpm: "SWTPM",
+      componentSwtpmHint: "Virtuelles TPM für die Windows-11-Installation.",
+      componentLibvirt: "Libvirt + Virt Manager",
+      componentLibvirtHint: "Optionale GUI- und Dienstverwaltungsebene.",
+      componentVfio: "VFIO / IOMMU-Passthrough",
+      componentVfioHint: "Kernel-Optionen und modprobe-Konfiguration für echte GPU-Zuweisung.",
+      componentBridge: "Netzwerk-Bridge",
+      componentBridgeHint: "Fügt Bridge-Tools und eine sichere Bridge-Vorlage hinzu.",
+      bridgeName: "Bridge-Name",
+      gpuAddresses: "GPU-/Audio-PCI-Adressen",
+      gpuAddressesHint: "Kommagetrennt, z. B. 0000:01:00.0, 0000:01:00.1. Leer lassen für einen TODO-Platzhalter.",
+      step3Title: "Build prüfen",
+      step3Text: "VM Forge schreibt ein einfaches Bash-Skript. Lies es, passe es an und führe es selbst auf dem Linux-Host aus.",
+      reviewLanguage: "Sprache",
+      reviewComponents: "Gewählte Komponenten",
+      reviewBridge: "Bridge",
+      reviewGpu: "PCI-Geräte",
+      noneSelected: "Keine",
+      generateScript: "Setup-Skript erzeugen",
+      regenerateScript: "Skript neu erzeugen",
+      scriptWaiting: "# Wähle deine Optionen und erzeug ein Setup-Skript.",
+      step4Title: "Bereit für den Linux-Host",
+      step4Text: "Kopiere das Skript auf deinen Linux-Rechner, prüfe es einmal und führe es mit bash aus. Starte neu, wenn GRUB, VFIO oder Bridge geändert wurden.",
+      copyScript: "Skript kopieren",
+      openGpuPage: "GPU-Seite öffnen",
+      backToWorkspace: "Zurück zum Arbeitsbereich",
+      rootNotice: "VM Forge führt keine sudo-Befehle aus. Du behältst die Kontrolle.",
+      next: "Weiter",
+      back: "Zurück",
+      finish: "Fertig",
+    },
+    logs: {
+      eyebrow: "Beobachtbarkeit",
+      title: 'Aktivitäts-<span class="accent">Protokolle</span>',
+      sub: "Ein fortlaufendes Protokoll von VM-Aktionen, Downloads, Skripterzeugung und Fehlern – lokal bei den VM-Daten.",
+      refresh: "Protokolle aktualisieren",
+      clear: "Protokolle löschen",
+      all: "Alle",
+      info: "Info",
+      success: "Erfolg",
+      warn: "Warnung",
+      error: "Fehler",
+      empty: "Noch keine Einträge. Aktionen in VM Forge erscheinen hier.",
+      time: "Zeit",
+      level: "Stufe",
+      source: "Quelle",
+      message: "Nachricht",
+      entries: "Einträge",
+      cleared: "Protokoll gelöscht.",
+    },
     alerts: {
       noIso: 'Keine ISO an diese VM angehängt. Lade das OS im Ablauf „Neue Maschine“ herunter oder hänge eine eigene ISO an.\n\nTipp: neue VM mit dem gleichen OS erstellen oder die ISO herunterladen und dann neu erstellen/anhängen.',
       deleteConfirm: '"{name}" löschen? Dabei werden VM-Konfiguration und Datenträger-Image entfernt.',
@@ -447,9 +611,11 @@ function t(path, vars = {}) {
   return value.replace(/\{(\w+)\}/g, (_, key) => (vars[key] !== undefined ? vars[key] : `{${key}}`));
 }
 
+const initialLang = (localStorage.getItem("vmforge_lang") || ((navigator.language || "").toLowerCase().startsWith("de") ? "de" : "en")).startsWith("de") ? "de" : "en";
+
 const state = {
   page: "vms",
-  lang: (localStorage.getItem("vmforge_lang") || ((navigator.language || "").toLowerCase().startsWith("de") ? "de" : "en")).startsWith("de") ? "de" : "en",
+  lang: initialLang,
   host: null,
   prereqs: [],
   vms: [],
@@ -459,6 +625,22 @@ const state = {
   downloads: {},
   running: new Set(),
   wizard: null,
+  modalOpen: false,
+  setup: {
+    step: 1,
+    lang: initialLang,
+    installQemu: true,
+    installOvmf: true,
+    installSwtpm: true,
+    installVfio: false,
+    installLibvirt: true,
+    configureBridge: false,
+    bridgeName: "br0",
+    gpuAddresses: "",
+    script: "",
+  },
+  logs: [],
+  logLevel: "all",
 };
 
 function esc(s) {
@@ -471,21 +653,42 @@ function icon(name) {
     plus: '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 5v14M5 12h14"/></svg>',
     gpu: '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="6" width="18" height="10" rx="2"/><path d="M7 10h2v2H7zM12 9v4M15 9v4"/></svg>',
     host: '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="1" fill="currentColor"/><circle cx="8" cy="12" r="1" fill="currentColor"/><circle cx="8" cy="18" r="1" fill="currentColor"/></svg>',
+    setup: '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg>',
+    logs: '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg>',
   };
   return icons[name] || "";
 }
 
 function logoSvg() {
-  return `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" stroke="currentColor" stroke-width="1.5"/>
-    <path d="M12 7.2v5l4 2.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-    <circle cx="12" cy="12" r="1.25" fill="currentColor"/>
+  return `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="vf-forge-gradient" x1="10" y1="7" x2="54" y2="57" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#D8B4FE"/>
+        <stop offset="0.45" stop-color="#A855F7"/>
+        <stop offset="1" stop-color="#6D28D9"/>
+      </linearGradient>
+      <filter id="vf-forge-glow" x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation="2.5" result="blur"/>
+        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+    <polygon class="logo-hex" points="32,4 56,18 56,46 32,60 8,46 8,18"
+      stroke="url(#vf-forge-gradient)" stroke-width="2.4" stroke-linejoin="round"/>
+    <circle class="logo-orbit" cx="32" cy="32" r="24" stroke="#C084FC" stroke-opacity="0.42"
+      stroke-width="1.2" stroke-dasharray="4 8"/>
+    <path class="logo-v" d="M18.5 21.5 32 45 45.5 21.5" stroke="url(#vf-forge-gradient)"
+      stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" filter="url(#vf-forge-glow)"/>
+    <path class="logo-spark" d="M13 32h7M44 32h7" stroke="#E9D5FF" stroke-width="1.6" stroke-linecap="round"/>
+    <circle class="logo-core" cx="32" cy="32" r="3.4" fill="#F5F3FF" filter="url(#vf-forge-glow)"/>
+    <circle class="logo-node logo-node-a" cx="32" cy="8" r="2" fill="#C084FC"/>
+    <circle class="logo-node logo-node-b" cx="56" cy="46" r="2" fill="#A855F7"/>
+    <circle class="logo-node logo-node-c" cx="8" cy="46" r="2" fill="#A855F7"/>
   </svg>`;
 }
 
 async function refreshAll() {
   try {
-    const [host, prereqs, vms, osCatalog, gpus, groups, running] = await Promise.all([
+    const [host, prereqs, vms, osCatalog, gpus, groups, running, logs] = await Promise.all([
       invoke("get_host_info"),
       invoke("get_prerequisites"),
       invoke("list_vms"),
@@ -493,6 +696,7 @@ async function refreshAll() {
       invoke("list_gpus"),
       invoke("list_iommu_groups"),
       invoke("list_running"),
+      invoke("get_logs", { limit: 300 }),
     ]);
     state.host = host;
     state.prereqs = prereqs;
@@ -501,6 +705,7 @@ async function refreshAll() {
     state.gpus = gpus;
     state.iommuGroups = groups;
     state.running = new Set(running);
+    state.logs = logs || [];
   } catch (e) {
     console.error("refresh failed", e);
   }
@@ -575,7 +780,9 @@ function render() {
           ${navItem("vms", t("nav.vms"), "vm")}
           ${navItem("create", t("nav.create"), "plus")}
           ${navItem("gpu", t("nav.gpu"), "gpu")}
+          ${navItem("setup", t("nav.setup"), "setup")}
           ${navItem("host", t("nav.host"), "host")}
+          ${navItem("logs", t("nav.logs"), "logs")}
         </nav>
         <div class="sidebar-foot">
           <div class="foot-line"><span class="dot ${kvmOk ? "ok" : "bad"}"></span>${esc(kvmOk ? t("status.kvmOk") : t("status.kvmBad"))}</div>
@@ -586,12 +793,18 @@ function render() {
       <main class="main">
         <div class="ambient ambient-a"></div>
         <div class="ambient ambient-b"></div>
-        <div class="content">${renderPage()}</div>
+        <div class="ambient ambient-c"></div>
+        <div class="content">${platformNotice()}${renderPage()}</div>
       </main>
     </div>
-    ${state.wizard ? renderWizard() : ""}
+    ${state.modalOpen && state.page !== "create" ? renderWizard() : ""}
   `;
   bindEvents();
+}
+
+function platformNotice() {
+  if (state.host?.is_linux !== false) return "";
+  return `<div class="notice warn mb-16"><strong>${esc(t("host.linuxRequiredTitle"))}</strong> ${t("host.linuxRequiredText")}</div>`;
 }
 
 function renderPage() {
@@ -599,7 +812,9 @@ function renderPage() {
     case "vms": return renderVmsPage();
     case "create": return renderCreatePage();
     case "gpu": return renderGpuPage();
+    case "setup": return renderSetupPage();
     case "host": return renderHostPage();
+    case "logs": return renderLogsPage();
     default: return renderVmsPage();
   }
 }
@@ -641,19 +856,27 @@ function renderVmsPage() {
           <div>${esc(t("vms.resources"))}</div><div>${esc(t("vms.gpu"))}</div>
           <div class="align-right">${esc(t("vms.actions"))}</div>
         </div>
-        ${vms.map(renderVmRow).join("")}
+        ${vms.map((vm, i) => renderVmRow(vm, i)).join("")}
       </div>`}
     </div>`;
 }
 
-function renderVmRow(vm) {
+function renderVmRow(vm, index = 0) {
   const running = state.running.has(vm.id);
   const isWin = vm.os?.family === "windows";
   const badge = isWin ? "WIN" : "LIN";
   const gpu = vm.gpu_passthrough?.gpu_ids?.length
     ? `${vm.gpu_passthrough.gpu_ids.length} ${t("common.pciDevices")}`
     : t("common.virtual");
-  return `<div class="vm-row" data-vm-id="${esc(vm.id)}">
+  const canRun = state.host?.is_linux !== false;
+  const startButtons = running
+    ? `<button class="btn sm danger" data-action="stop" data-id="${esc(vm.id)}">${esc(t("common.stop"))}</button>`
+    : canRun
+      ? `<button class="btn sm primary" data-action="start" data-id="${esc(vm.id)}">${esc(t("common.start"))}</button>
+         <button class="btn sm" data-action="install" data-id="${esc(vm.id)}" title="${esc(t("vms.installTitle"))}">${esc(t("common.install"))}</button>`
+      : `<button class="btn sm" disabled title="${esc(t("host.linuxOnly"))}">${esc(t("common.start"))}</button>
+         <button class="btn sm" disabled title="${esc(t("host.linuxOnly"))}">${esc(t("common.install"))}</button>`;
+  return `<div class="vm-row" data-vm-id="${esc(vm.id)}" style="--i:${index}">
     <div>
       <div class="vm-name"><div class="os-badge ${isWin ? "win" : "linux"}">${badge}</div><span>${esc(vm.name)}</span></div>
       <div class="vm-os">${esc(vm.os?.name || "")} ${esc(vm.os?.version || "")}</div>
@@ -661,11 +884,7 @@ function renderVmRow(vm) {
     <div><span class="pill ${running ? "running" : "stopped"}"><span class="p-dot"></span>${esc(running ? t("common.running") : t("common.stopped"))}</span></div>
     <div class="meta">${vm.cpus} ${t("common.vcpu")} · ${Math.round(vm.memory_mb / 1024 * 10) / 10} ${t("common.gb")} · ${vm.disk_gb} ${t("common.gb")}</div>
     <div class="meta">${esc(gpu)}</div>
-    <div class="actions">
-      ${running
-        ? `<button class="btn sm danger" data-action="stop" data-id="${esc(vm.id)}">${esc(t("common.stop"))}</button>`
-        : `<button class="btn sm primary" data-action="start" data-id="${esc(vm.id)}">${esc(t("common.start"))}</button>
-           <button class="btn sm" data-action="install" data-id="${esc(vm.id)}" title="${esc(t("vms.installTitle"))}">${esc(t("common.install"))}</button>`}
+    <div class="actions">${startButtons}
       <button class="btn sm ghost" data-action="delete" data-id="${esc(vm.id)}" title="${esc(t("vms.deleteTitle"))}">${esc(t("common.delete"))}</button>
     </div>
   </div>`;
@@ -708,11 +927,12 @@ function defaultWizard() {
 
 function openWizard() {
   state.wizard = defaultWizard();
+  state.modalOpen = state.page !== "create";
   render();
 }
 
 function closeWizard() {
-  state.wizard = null;
+  state.modalOpen = false;
   render();
 }
 
@@ -974,6 +1194,191 @@ function renderHostPage() {
       <div id="setup-script-out" class="mt-16"></div>`)}`;
 }
 
+function assistantSteps(step) {
+  const labels = [t("assistant.step1"), t("assistant.step2"), t("assistant.step3"), t("assistant.step4")];
+  return `<div class="steps assistant-steps">
+    ${labels.map((label, i) => `<div class="step ${step === i + 1 ? "active" : ""} ${step > i + 1 ? "done" : ""}">
+      <b>${step > i + 1 ? "✓" : i + 1}</b><span>${esc(label)}</span>
+    </div>`).join("")}
+  </div>`;
+}
+
+function setupToggle(key, label, hint, checked) {
+  return `<label class="setup-toggle ${checked ? "on" : ""}">
+    <input type="checkbox" data-setup-toggle="${key}" ${checked ? "checked" : ""} />
+    <span class="toggle-visual"><span></span></span>
+    <span class="toggle-copy"><b>${esc(label)}</b><small>${esc(hint)}</small></span>
+  </label>`;
+}
+
+function renderSetupPage() {
+  const s = state.setup;
+  const actions = `<button class="btn ghost" id="btn-refresh">${esc(t("common.refresh"))}</button>`;
+  const footer = `<div class="assistant-footer">
+    ${s.step > 1 ? `<button class="btn" id="setup-back">${esc(t("assistant.back"))}</button>` : `<span></span>`}
+    <div class="spacer"></div>
+    ${s.step < 4
+      ? `<button class="btn primary" id="setup-next">${esc(t("assistant.next"))} <span aria-hidden="true">→</span></button>`
+      : `<button class="btn" id="setup-copy">${esc(t("assistant.copyScript"))}</button>
+         <button class="btn primary" id="setup-finish">${esc(t("assistant.finish"))}</button>`}
+  </div>`;
+
+  return `${pageHeader(t("assistant.eyebrow"), t("assistant.title"), t("assistant.sub"), actions)}
+    <div class="assistant-hero">
+      <div class="hero-orb"><span></span><span></span><span></span><b>${logoSvg()}</b></div>
+      <div class="hero-copy">
+        <div class="eyebrow"><span></span>${esc(t("assistant.eyebrow"))}</div>
+        <h2>${esc(t("assistant.heroTitle"))}</h2>
+        <p>${esc(t("assistant.heroText"))}</p>
+      </div>
+      <div class="hero-badge"><span class="pulse-dot"></span>${esc(t("assistant.ready"))}</div>
+    </div>
+    ${assistantSteps(s.step)}
+    <div class="panel assistant-panel">
+      <div class="panel-body assistant-body">${renderSetupStep(s)}</div>
+      ${footer}
+    </div>`;
+}
+
+function renderSetupStep(s) {
+  if (s.step === 1) {
+    const host = state.host;
+    return `<div class="setup-split">
+      <div>
+        <div class="section-title">${esc(t("assistant.languageTitle"))}</div>
+        <p class="muted mb-16">${esc(t("assistant.languageText"))}</p>
+        <div class="language-grid">
+          <button class="language-card ${s.lang === "en" ? "selected" : ""}" data-setup-lang="en">
+            <span class="language-code">EN</span><b>${esc(t("assistant.english"))}</b><small>${esc(t("assistant.englishText"))}</small>
+          </button>
+          <button class="language-card ${s.lang === "de" ? "selected" : ""}" data-setup-lang="de">
+            <span class="language-code">DE</span><b>${esc(t("assistant.german"))}</b><small>${esc(t("assistant.germanText"))}</small>
+          </button>
+        </div>
+        <div class="notice info mt-16">${esc(t("assistant.rootNotice"))}</div>
+      </div>
+      <div class="inset-panel">
+        <div class="section-title">${esc(t("assistant.hostProfile"))}</div>
+        <div class="review-grid">
+          ${reviewRow(t("host.os"), esc(host?.os || t("common.unknown")))}
+          ${reviewRow("KVM", esc(host?.kvm_available ? t("host.available") : t("host.missing")))}
+          ${reviewRow("IOMMU", esc(host?.iommu_enabled ? t("host.enabled") : t("host.off")))}
+          ${reviewRow("QEMU", esc(host?.qemu_version || t("host.notFound")))}
+          ${reviewRow(t("assistant.activeLanguage"), esc(s.lang.toUpperCase()))}
+        </div>
+        <button class="btn primary mt-16" id="setup-apply-lang">${esc(t("assistant.applyLanguage"))}</button>
+      </div>
+    </div>`;
+  }
+
+  if (s.step === 2) {
+    return `<div class="section-title">${esc(t("assistant.step2Title"))}</div>
+      <p class="muted mb-16">${esc(t("assistant.step2Text"))}</p>
+      <div class="setup-grid">
+        ${setupToggle("installQemu", t("assistant.componentQemu"), t("assistant.componentQemuHint"), s.installQemu)}
+        ${setupToggle("installOvmf", t("assistant.componentOvmf"), t("assistant.componentOvmfHint"), s.installOvmf)}
+        ${setupToggle("installSwtpm", t("assistant.componentSwtpm"), t("assistant.componentSwtpmHint"), s.installSwtpm)}
+        ${setupToggle("installVfio", t("assistant.componentVfio"), t("assistant.componentVfioHint"), s.installVfio)}
+        ${setupToggle("installLibvirt", t("assistant.componentLibvirt"), t("assistant.componentLibvirtHint"), s.installLibvirt)}
+        ${setupToggle("configureBridge", t("assistant.componentBridge"), t("assistant.componentBridgeHint"), s.configureBridge)}
+      </div>
+      <div class="form-grid mt-16">
+        <div class="field">
+          <label>${esc(t("assistant.bridgeName"))}</label>
+          <input type="text" id="setup-bridge" value="${esc(s.bridgeName)}" placeholder="br0" />
+        </div>
+        <div class="field">
+          <label>${esc(t("assistant.gpuAddresses"))}</label>
+          <input type="text" id="setup-gpus" value="${esc(s.gpuAddresses)}" placeholder="0000:01:00.0, 0000:01:00.1" />
+          <div class="hint">${esc(t("assistant.gpuAddressesHint"))}</div>
+        </div>
+      </div>`;
+  }
+
+  if (s.step === 3) {
+    const parts = [];
+    if (s.installQemu) parts.push(t("assistant.componentQemu"));
+    if (s.installOvmf) parts.push(t("assistant.componentOvmf"));
+    if (s.installSwtpm) parts.push(t("assistant.componentSwtpm"));
+    if (s.installVfio) parts.push(t("assistant.componentVfio"));
+    if (s.installLibvirt) parts.push(t("assistant.componentLibvirt"));
+    if (s.configureBridge) parts.push(t("assistant.componentBridge"));
+    const addresses = s.gpuAddresses.split(",").map((a) => a.trim()).filter(Boolean);
+    return `<div class="section-title">${esc(t("assistant.step3Title"))}</div>
+      <p class="muted mb-16">${esc(t("assistant.step3Text"))}</p>
+      <div class="review-grid mb-16">
+        ${reviewRow(t("assistant.reviewLanguage"), esc(s.lang.toUpperCase()))}
+        ${reviewRow(t("assistant.reviewComponents"), esc(parts.join(" · ") || t("assistant.noneSelected")))}
+        ${reviewRow(t("assistant.reviewBridge"), esc(s.configureBridge ? s.bridgeName : t("assistant.noneSelected")))}
+        ${reviewRow(t("assistant.reviewGpu"), esc(addresses.length ? addresses.join(", ") : t("assistant.noneSelected")))}
+      </div>
+      <div class="row mb-16">
+        <button class="btn primary" id="setup-generate">${esc(s.script ? t("assistant.regenerateScript") : t("assistant.generateScript"))}</button>
+        <span class="muted hint">${esc(t("assistant.rootNotice"))}</span>
+      </div>
+      <div class="code-block code-glow">${esc(s.script || t("assistant.scriptWaiting"))}</div>`;
+  }
+
+  return `<div class="finish-card">
+      <div class="finish-icon">${logoSvg()}</div>
+      <h3>${esc(t("assistant.step4Title"))}</h3>
+      <p>${esc(t("assistant.step4Text"))}</p>
+      <div class="row mt-16">
+        <button class="btn ghost" id="setup-gpu-page">${esc(t("assistant.openGpuPage"))}</button>
+        <button class="btn ghost" id="setup-home">${esc(t("assistant.backToWorkspace"))}</button>
+      </div>
+    </div>
+    <div class="code-block code-glow mt-16">${esc(s.script || t("assistant.scriptWaiting"))}</div>`;
+}
+
+function renderLogsPage() {
+  const actions = `<button class="btn ghost" id="btn-refresh">${esc(t("logs.refresh"))}</button>
+    <button class="btn sm danger" id="logs-clear">${esc(t("logs.clear"))}</button>`;
+  const levels = ["all", "info", "success", "warn", "error"];
+  const logs = state.logLevel === "all" ? state.logs : state.logs.filter((l) => l.level === state.logLevel);
+
+  return `${pageHeader(t("logs.eyebrow"), t("logs.title"), t("logs.sub"), actions)}
+    <div class="panel logs-panel">
+      <div class="panel-header">
+        <h3 class="panel-title">${esc(t("logs.entries"))}: ${logs.length}</h3>
+        <div class="log-filters">
+          ${levels.map((level) => `<button class="filter-chip ${state.logLevel === level ? "active" : ""}" data-log-filter="${level}">${esc(t(`logs.${level}`))}</button>`).join("")}
+        </div>
+      </div>
+      ${logs.length === 0
+        ? `<div class="empty"><div class="empty-art"><span></span><span></span><span></span></div><h3>${esc(t("logs.empty"))}</h3></div>`
+        : `<div class="log-list">
+            ${logs.map((entry, i) => `<div class="log-row level-${esc(entry.level || "info")}" style="--i:${i}">
+              <span class="log-time">${esc(fmtLogTime(entry.time))}</span>
+              <span class="log-level">${esc(t(`logs.${entry.level || "info"}`))}</span>
+              <span class="log-source">${esc(entry.source)}</span>
+              <span class="log-message">${esc(entry.message)}</span>
+            </div>`).join("")}
+          </div>`}
+    </div>`;
+}
+
+function fmtLogTime(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value || "");
+  return date.toLocaleString(state.lang === "de" ? "de-DE" : "en-US", { hour12: false });
+}
+
+function logEvent(level, source, message) {
+  invoke("log_event", { level, source, message }).catch(() => {});
+  const fn = level === "error" ? console.error : level === "warn" ? console.warn : console.info;
+  fn(`[VM Forge:${source}] ${message}`);
+}
+
+async function refreshLogs() {
+  try {
+    state.logs = (await invoke("get_logs", { limit: 300 })) || [];
+  } catch (e) {
+    console.warn("log refresh failed", e);
+  }
+  if (state.page === "logs") render();
+}
+
 function fmtMb(mb) {
   if (!mb) return "—";
   if (mb >= 1024) return `${Math.round(mb / 1024 * 10) / 10} ${t("common.gb")}`;
@@ -998,14 +1403,18 @@ function bindEvents() {
   $("#btn-close")?.addEventListener("click", () => getCurrentWindow().close());
   $("#btn-lang")?.addEventListener("click", () => {
     state.lang = state.lang === "de" ? "en" : "de";
+    state.setup.lang = state.lang;
     localStorage.setItem("vmforge_lang", state.lang);
     render();
+    logEvent("info", "ui", `Interface language switched to ${state.lang.toUpperCase()}`);
   });
 
   $$(".nav-item[data-nav]").forEach((btn) => btn.addEventListener("click", () => {
     state.page = btn.dataset.nav;
+    state.modalOpen = false;
     if (state.page === "create" && !state.wizard) state.wizard = defaultWizard();
     render();
+    logEvent("info", "ui", `Opened ${t(`nav.${btn.dataset.nav}`)}`);
   }));
 
   $("#btn-new-vm")?.addEventListener("click", openWizard);
@@ -1092,6 +1501,101 @@ function bindEvents() {
   $("#btn-gen-setup-script")?.addEventListener("click", genSetupScript);
   $("#btn-gen-host-setup")?.addEventListener("click", genHostSetupScript);
   $("#btn-copy-script")?.addEventListener("click", copySetupScript);
+
+  $$("[data-setup-lang]").forEach((el) => el.addEventListener("click", () => {
+    state.setup.lang = el.dataset.setupLang;
+    state.setup.script = "";
+    render();
+    logEvent("info", "assistant", `Setup language set to ${state.setup.lang.toUpperCase()}`);
+  }));
+  $("#setup-apply-lang")?.addEventListener("click", () => {
+    state.lang = state.setup.lang;
+    localStorage.setItem("vmforge_lang", state.lang);
+    render();
+    logEvent("success", "assistant", `Applied interface language ${state.lang.toUpperCase()}`);
+  });
+  $$("[data-setup-toggle]").forEach((el) => el.addEventListener("change", () => {
+    const key = el.dataset.setupToggle;
+    if (!(key in state.setup)) return;
+    state.setup[key] = el.checked;
+    state.setup.script = "";
+    render();
+    logEvent("info", "assistant", `${key} ${el.checked ? "enabled" : "disabled"}`);
+  }));
+  $("#setup-bridge")?.addEventListener("input", (e) => { state.setup.bridgeName = e.target.value; });
+  $("#setup-gpus")?.addEventListener("input", (e) => { state.setup.gpuAddresses = e.target.value; });
+  $("#setup-next")?.addEventListener("click", () => {
+    if (state.setup.step < 4) {
+      state.setup.step += 1;
+      render();
+      logEvent("info", "assistant", `Setup step ${state.setup.step}`);
+    }
+  });
+  $("#setup-back")?.addEventListener("click", () => {
+    if (state.setup.step > 1) {
+      state.setup.step -= 1;
+      render();
+    }
+  });
+  $("#setup-generate")?.addEventListener("click", generateAssistantScript);
+  $("#setup-copy")?.addEventListener("click", () => {
+    if (!state.setup.script) { generateAssistantScript().then(() => copyText(state.setup.script)); return; }
+    copyText(state.setup.script);
+  });
+  $("#setup-finish")?.addEventListener("click", () => {
+    logEvent("success", "assistant", "Setup assistant finished");
+    state.page = "vms";
+    render();
+  });
+  $("#setup-gpu-page")?.addEventListener("click", () => {
+    state.page = "gpu";
+    render();
+  });
+  $("#setup-home")?.addEventListener("click", () => {
+    state.page = "vms";
+    render();
+  });
+
+  $("#logs-clear")?.addEventListener("click", async () => {
+    try {
+      await invoke("clear_logs");
+      state.logs = [];
+      render();
+      await refreshLogs();
+    } catch (e) {
+      logEvent("error", "ui", `Could not clear logs: ${e}`);
+    }
+  });
+  $$("[data-log-filter]").forEach((el) => el.addEventListener("click", () => {
+    state.logLevel = el.dataset.logFilter;
+    render();
+  }));
+}
+
+async function generateAssistantScript() {
+  const s = state.setup;
+  const options = {
+    language: s.lang,
+    installQemu: s.installQemu,
+    installOvmf: s.installOvmf,
+    installSwtpm: s.installSwtpm,
+    installVfio: s.installVfio,
+    installLibvirt: s.installLibvirt,
+    configureBridge: s.configureBridge,
+    bridgeName: s.bridgeName,
+    gpuAddresses: s.gpuAddresses.split(",").map((a) => a.trim()).filter(Boolean),
+  };
+  try {
+    const button = $("#setup-generate");
+    if (button) { button.disabled = true; button.textContent = "..."; }
+    s.script = await invoke("generate_setup_script", { options });
+    render();
+    logEvent("success", "assistant", "Setup script generated");
+  } catch (e) {
+    s.script = `# ${t("errors.vfioError", { error: e })}`;
+    render();
+    logEvent("error", "assistant", `Setup script generation failed: ${e}`);
+  }
 }
 
 function wizNext() {
@@ -1107,6 +1611,7 @@ function wizNext() {
   }
   w.step = Math.min(4, w.step + 1);
   render();
+  logEvent("info", "wizard", `Creation step ${w.step}`);
 }
 
 async function wizCreate() {
@@ -1135,16 +1640,24 @@ async function wizCreate() {
     const btn = $("#wiz-create");
     if (btn) { btn.disabled = true; btn.textContent = t("wizard.creating"); }
     await invoke("create_vm", { req });
+    logEvent("success", "wizard", `Created VM ${req.name}`);
     state.wizard = null;
+    state.modalOpen = false;
     state.page = "vms";
     await refreshVms();
   } catch (e) {
     w.error = t("errors.createFailed", { error: e });
+    logEvent("error", "wizard", `Create failed: ${e}`);
     render();
   }
 }
 
 async function vmAction(action, id) {
+  if ((action === "start" || action === "install") && state.host?.is_linux === false) {
+    logEvent("warn", "vm", "Start blocked: Linux host required");
+    alert(t("host.linuxOnly"));
+    return;
+  }
   try {
     if (action === "start") {
       await invoke("start_vm", { id, install: false });
@@ -1171,9 +1684,11 @@ async function startDownload(osId) {
   render();
   invoke("download_os", { osId }).then((path) => {
     state.downloads[osId] = { ...(state.downloads[osId] || {}), status: "done", path };
+    logEvent("success", "download", `ISO ready for ${osId}`);
     render();
   }).catch((e) => {
     state.downloads[osId] = { ...(state.downloads[osId] || {}), status: "error", error: String(e) };
+    logEvent("error", "download", `ISO download failed for ${osId}: ${e}`);
     render();
   });
 }
@@ -1186,12 +1701,14 @@ async function genVfioCommands() {
   if (addrs.length === 0) { out.innerHTML = `<div class="notice warn">${esc(t("gpu.enterAddress"))}</div>`; return; }
   try {
     const [cmds, snippet] = await invoke("get_vfio_commands", { gpuAddresses: addrs });
+    logEvent("info", "gpu", `Generated VFIO commands for ${addrs.join(", ")}`);
     out.innerHTML = `<div class="section-title">${esc(t("gpu.bindCommands"))}</div>
       <div class="code-block">${esc(cmds.join("\n"))}</div>
       <div class="section-title mt-16">${esc(t("gpu.modprobe"))}</div>
       <div class="code-block">${esc(snippet)}</div>
       <div class="notice info mt-8">${t("gpu.note")}</div>`;
   } catch (e) {
+    logEvent("error", "gpu", `Script generation failed: ${e}`);
     out.innerHTML = `<div class="notice danger">${esc(t("errors.vfioError", { error: e }))}</div>`;
   }
 }
@@ -1208,6 +1725,7 @@ async function genSetupScript() {
       <div class="code-block">${esc(script)}</div>`;
     $("#btn-copy-inline-script")?.addEventListener("click", () => copyText(script));
   } catch (e) {
+    logEvent("error", "gpu", `Script generation failed: ${e}`);
     out.innerHTML = `<div class="notice danger">${esc(t("errors.vfioError", { error: e }))}</div>`;
   }
 }
@@ -1224,6 +1742,7 @@ async function genHostSetupScript() {
     const copyBtn = $("#btn-copy-script");
     if (copyBtn) copyBtn.style.display = "inline-flex";
   } catch (e) {
+    logEvent("error", "gpu", `Script generation failed: ${e}`);
     out.innerHTML = `<div class="notice danger">${esc(t("errors.vfioError", { error: e }))}</div>`;
   }
 }
@@ -1243,12 +1762,20 @@ async function copyText(text) {
     document.execCommand("copy");
     ta.remove();
   }
+  logEvent("info", "ui", "Copied text to clipboard");
   alert(t("common.copied"));
 }
 
 async function init() {
   await refreshAll();
   if (!state.wizard) state.wizard = defaultWizard();
+  if (!state.setup.gpuAddresses && state.gpus.length) {
+    state.setup.gpuAddresses = state.gpus
+      .filter((g) => g.is_gpu || g.is_audio)
+      .slice(0, 2)
+      .map((g) => g.address)
+      .join(", ");
+  }
   try {
     await listen("download-progress", (event) => {
       const p = event.payload || {};
@@ -1259,6 +1786,7 @@ async function init() {
   } catch (e) {
     console.warn("event listen failed", e);
   }
+  logEvent("success", "ui", "Interface ready");
   setInterval(async () => {
     try {
       const running = new Set(await invoke("list_running"));

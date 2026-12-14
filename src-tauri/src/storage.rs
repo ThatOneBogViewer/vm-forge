@@ -1,7 +1,7 @@
-use crate::models::{VmConfig, VmState};
+use crate::models::VmConfig;
 use anyhow::{anyhow, Result};
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 pub fn data_dir() -> PathBuf {
     dirs::data_local_dir()

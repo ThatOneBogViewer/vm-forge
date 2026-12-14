@@ -7,12 +7,12 @@
 #   Debian / Ubuntu / Mint / Pop!_OS  -> .deb via apt
 #   Fedora / Arch / everything else   -> .AppImage into ~/.local/bin
 #
-# Override version:  VMFORGE_VERSION=v1.0.0 curl ... | bash
+# Override version:  VMFORGE_VERSION=v1.0.1 curl ... | bash
 
 set -euo pipefail
 
 REPO="ThatOneBogViewer/vm-forge"
-TAG="${VMFORGE_VERSION:-v1.0.0}"
+TAG="${VMFORGE_VERSION:-v1.0.1}"
 API="https://api.github.com/repos/${REPO}/releases/tags/${TAG}"
 
 if [ -t 1 ]; then

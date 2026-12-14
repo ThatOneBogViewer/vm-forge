@@ -129,14 +129,17 @@ pub fn build_vfio_bind_commands(devices: &[PciDevice]) -> Vec<String> {
     cmds.push("# Load vfio modules".into());
     cmds.push("sudo modprobe vfio vfio_pci vfio_iommu_type1".into());
     for d in devices {
-        let id = format!("{} {}", d.vendor_id, d.device_id);
         cmds.push(format!("# Bind {} ({}) to vfio-pci", d.address, d.device_name));
         if let Some(driver) = &d.driver {
             if driver != "vfio-pci" {
                 cmds.push(format!("echo '{}' | sudo tee /sys/bus/pci/devices/{}/driver/unbind || true", d.address, d.address));
             }
         }
-        cmds.push(format!("echo '{}' | sudo tee /sys/bus/pci/drivers/vfio-pci/new_id || true", id));
+        if d.vendor_id == "0000" || d.device_id == "0000" {
+            cmds.push(format!("# TODO: look up vendor/device IDs on the Linux host with: lspci -nn -s {}", d.address));
+        } else {
+            cmds.push(format!("echo '{} {}' | sudo tee /sys/bus/pci/drivers/vfio-pci/new_id || true", d.vendor_id, d.device_id));
+        }
         cmds.push(format!("echo '{}' | sudo tee /sys/bus/pci/drivers/vfio-pci/bind || true", d.address));
     }
     cmds
@@ -144,11 +147,14 @@ pub fn build_vfio_bind_commands(devices: &[PciDevice]) -> Vec<String> {
 
 pub fn build_vfio_boot_snippet(devices: &[PciDevice]) -> String {
     let ids: Vec<String> = devices.iter()
+        .filter(|d| d.vendor_id != "0000" && d.device_id != "0000")
         .map(|d| format!("{}:{}", d.vendor_id, d.device_id))
         .collect::<std::collections::BTreeSet<_>>()
         .into_iter().collect();
     if ids.is_empty() {
-        return String::new();
+        return "# Vendor/device IDs unknown (generated from manual PCI addresses).\n\
+                # On the Linux host run: lspci -nn -s <address>\n\
+                # Then set: options vfio-pci ids=<vendor>:<device>".into();
     }
     format!(
 r#"# /etc/modprobe.d/vfio.conf

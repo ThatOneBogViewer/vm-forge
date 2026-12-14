@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Version: `1.0.0`
+- Version: `1.0.1`
 - Frontend: Vite + vanilla JS, bilingual English/German UI
 - Backend: Rust + Tauri 2
 - Windows installer: NSIS `.exe`
@@ -11,7 +11,7 @@
 
 ## Automated release build
 
-Publishing a GitHub release tagged `v1.0.0` triggers `.github/workflows/release.yml`.
+Publishing a GitHub release tagged `v1.0.1` triggers `.github/workflows/release.yml`.
 
 The workflow runs two parallel jobs:
 
@@ -37,7 +37,7 @@ cd C:\Users\Tower\vm-forge
 powershell -ExecutionPolicy Bypass -File .\build-win.ps1
 ```
 
-Artifact: `src-tauri\target\release\bundle\nsis\VM Forge_1.0.0_x64-setup.exe`
+Artifact: `src-tauri\target\release\bundle\nsis\VM Forge_1.0.1_x64-setup.exe`
 
 If `link.exe` or `kernel32.lib` cannot be found, run from a Visual Studio developer prompt so that `vcvars64.bat` has configured the MSVC environment.
 

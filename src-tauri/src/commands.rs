@@ -4,7 +4,6 @@ use anyhow::Result;
 use std::collections::HashMap;
 use std::fs;
 use std::io::Write;
-use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, State};
 
@@ -25,6 +24,44 @@ impl Default for AppRuntime {
             downloads: Mutex::new(HashMap::new()),
         }
     }
+}
+
+/// Resolve PCI addresses to devices. On non-Linux hosts the PCI scan is empty,
+/// so synthesize entries from the addresses the user typed. This keeps script
+/// generation usable from a Windows management build.
+fn devices_for_addresses(addresses: &[String]) -> Vec<PciDevice> {
+    let mut selected: Vec<PciDevice> = gpu::scan_pci_devices()
+        .into_iter()
+        .filter(|d| addresses.contains(&d.address))
+        .collect();
+
+    for addr in addresses {
+        if selected.iter().any(|d| d.address == *addr) {
+            continue;
+        }
+        let is_audio = addr.trim_end().ends_with(".1");
+        selected.push(PciDevice {
+            address: addr.trim().to_string(),
+            vendor_id: "0000".into(),
+            device_id: "0000".into(),
+            vendor_name: "Manual entry".into(),
+            device_name: if is_audio {
+                format!("Audio function at {}", addr)
+            } else {
+                format!("GPU at {}", addr)
+            },
+            class: if is_audio { "HD Audio".into() } else { "VGA Controller".into() },
+            iommu_group: "unknown".into(),
+            driver: None,
+            is_gpu: !is_audio,
+            is_audio,
+        });
+    }
+    selected
+}
+
+fn log(level: &str, source: &str, message: &str) {
+    crate::logger::append(level, source, message);
 }
 
 #[tauri::command]
@@ -64,11 +101,11 @@ pub fn list_iommu_groups() -> Vec<IommuGroup> {
 
 #[tauri::command]
 pub fn get_vfio_commands(gpu_addresses: Vec<String>) -> Result<(Vec<String>, String), String> {
-    let all = gpu::scan_pci_devices();
-    let selected: Vec<PciDevice> = all.into_iter().filter(|d| gpu_addresses.contains(&d.address)).collect();
+    let selected = devices_for_addresses(&gpu_addresses);
     if selected.is_empty() { return Err("No matching devices found".into()); }
     let cmds = gpu::build_vfio_bind_commands(&selected);
     let snippet = gpu::build_vfio_boot_snippet(&selected);
+    log("info", "gpu", &format!("Generated VFIO commands for {}", gpu_addresses.join(", ")));
     Ok((cmds, snippet))
 }
 
@@ -91,7 +128,7 @@ pub fn create_vm(req: CreateVmRequest) -> Result<VmConfig, String> {
         } else { None }
     };
 
-    let mut os = profile.clone();
+    let os = profile.clone();
     // honor TPM/secure boot needs from profile
     let uefi = true; // default to UEFI for modern OSes
     let tpm = os.needs_tpm;
@@ -114,7 +151,11 @@ pub fn create_vm(req: CreateVmRequest) -> Result<VmConfig, String> {
         created_at: chrono::Utc::now().to_rfc3339(),
         last_run: None,
     };
-    storage::save_vm(&vm).map_err(|e| e.to_string())?;
+    storage::save_vm(&vm).map_err(|e| {
+        log("error", "vm", &format!("Failed to create '{}': {}", vm.name, e));
+        e.to_string()
+    })?;
+    log("success", "vm", &format!("Created VM '{}' ({}) with {} vCPU / {} MB / {} GB", vm.name, vm.os.name, vm.cpus, vm.memory_mb, vm.disk_gb));
     Ok(vm)
 }
 
@@ -128,7 +169,9 @@ pub fn delete_vm(id: String, state: State<'_, AppRuntime>) -> Result<(), String>
             if let Some(mut t) = proc.tpm_child { let _ = qemu::stop_child(&mut t); }
         }
     }
-    storage::delete_vm(&id).map_err(|e| e.to_string())
+    storage::delete_vm(&id).map_err(|e| e.to_string())?;
+    log("warn", "vm", &format!("Deleted VM {}", id));
+    Ok(())
 }
 
 #[tauri::command]
@@ -144,13 +187,17 @@ pub fn start_vm(id: String, install: bool, state: State<'_, AppRuntime>) -> Resu
     if install && vm.iso_path.as_ref().map(|s| s.is_empty()).unwrap_or(true) {
         return Err("No ISO attached. Download the OS or select a custom ISO first.".into());
     }
-    let (child, tpm_child) = qemu::start_vm(&vm, install).map_err(|e| e.to_string())?;
+    let (child, tpm_child) = qemu::start_vm(&vm, install).map_err(|e| {
+        log("error", "vm", &format!("Failed to start '{}': {}", vm.name, e));
+        e.to_string()
+    })?;
     {
         let mut running = state.running.lock().map_err(|e| e.to_string())?;
         running.insert(id.clone(), RunningVm { child, tpm_child });
     }
     vm.last_run = Some(chrono::Utc::now().to_rfc3339());
     storage::save_vm(&vm).map_err(|e| e.to_string())?;
+    log("success", "vm", &format!("Started '{}'{}", vm.name, if install { " from ISO" } else { "" }));
     Ok(vm)
 }
 
@@ -160,6 +207,7 @@ pub fn stop_vm(id: String, state: State<'_, AppRuntime>) -> Result<(), String> {
     if let Some(mut proc) = running.remove(&id) {
         qemu::stop_child(&mut proc.child).map_err(|e| e.to_string())?;
         if let Some(mut t) = proc.tpm_child { let _ = qemu::stop_child(&mut t); }
+        log("info", "vm", &format!("Stopped VM {}", id));
         Ok(())
     } else {
         Err("VM is not running".into())
@@ -191,7 +239,13 @@ pub fn get_vm_status(id: String, state: State<'_, AppRuntime>) -> String {
 
 #[tauri::command]
 pub fn list_running(state: State<'_, AppRuntime>) -> Vec<String> {
-    state.running.lock().map(|r| r.keys().cloned().collect()).unwrap_or_default()
+    let mut running = match state.running.lock() {
+        Ok(r) => r,
+        Err(_) => return Vec::new(),
+    };
+    // Drop processes that have already exited so the UI never shows stale state.
+    running.retain(|_, v| v.child.try_wait().map(|s| s.is_none()).unwrap_or(false));
+    running.keys().cloned().collect()
 }
 
 #[tauri::command]
@@ -302,6 +356,7 @@ pub async fn download_os(app: AppHandle, os_id: String) -> Result<String, String
         }
     }
     let _ = app.emit("download-progress", serde_json::json!({"id": id, "status":"done","downloaded": downloaded, "total": total, "path": dest.to_string_lossy().to_string()}));
+    log("success", "download", &format!("Downloaded {} ({})", name, dest.to_string_lossy()));
     Ok(dest.to_string_lossy().to_string())
 }
 
@@ -322,9 +377,48 @@ pub fn get_iso_path(os_id: String) -> Option<String> {
 // Extra command: generate setup script
 #[tauri::command]
 pub fn get_setup_script(gpu_addresses: Vec<String>) -> String {
-    let all = crate::gpu::scan_pci_devices();
-    crate::setup::build_full_setup_script(&gpu_addresses, &all)
+    let devices = devices_for_addresses(&gpu_addresses);
+    let script = crate::setup::build_full_setup_script(&gpu_addresses, &devices);
+    log("info", "setup", "Generated standard VFIO setup script");
+    script
 }
+
+#[tauri::command]
+pub fn generate_setup_script(options: SetupOptions) -> String {
+    let devices = devices_for_addresses(&options.gpu_addresses);
+    let script = crate::setup::build_setup_script(&options.gpu_addresses, &devices, &options);
+    log(
+        "info",
+        "assistant",
+        &format!(
+            "Generated setup script: qemu={} ovmf={} swtpm={} vfio={} libvirt={} bridge={}",
+            options.install_qemu,
+            options.install_ovmf,
+            options.install_swtpm,
+            options.install_vfio,
+            options.install_libvirt,
+            options.configure_bridge
+        ),
+    );
+    script
+}
+
+#[tauri::command]
+pub fn get_logs(limit: Option<usize>) -> Vec<LogEntry> {
+    crate::logger::read(limit.unwrap_or(250))
+}
+
+#[tauri::command]
+pub fn log_event(level: String, source: String, message: String) {
+    log(&level, &source, &message);
+}
+
+#[tauri::command]
+pub fn clear_logs() {
+    crate::logger::clear();
+    log("info", "system", "Log cleared");
+}
+
 use std::process::Command;
 
 #[tauri::command]

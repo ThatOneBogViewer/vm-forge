@@ -3,12 +3,12 @@
 #   powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/ThatOneBogViewer/vm-forge/master/install.ps1 | iex"
 #
 # Pulls the NSIS installer from the GitHub release and runs it silently.
-# Override version:  $env:VMFORGE_VERSION = 'v1.0.0'
+# Override version:  $env:VMFORGE_VERSION = 'v1.0.1'
 
 $ErrorActionPreference = 'Stop'
 
 $Repo = 'ThatOneBogViewer/vm-forge'
-$Tag = if ($env:VMFORGE_VERSION) { $env:VMFORGE_VERSION } else { 'v1.0.0' }
+$Tag = if ($env:VMFORGE_VERSION) { $env:VMFORGE_VERSION } else { 'v1.0.1' }
 $Api = "https://api.github.com/repos/$Repo/releases/tags/$Tag"
 $Headers = @{ 'User-Agent' = 'vm-forge-installer' }
 

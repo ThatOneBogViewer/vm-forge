@@ -1,5 +1,6 @@
 mod commands;
 mod gpu;
+mod logger;
 mod models;
 mod os_catalog;
 mod qemu;
@@ -11,6 +12,8 @@ use commands::AppRuntime;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    logger::init();
+
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
@@ -25,6 +28,10 @@ pub fn run() {
             commands::list_iommu_groups,
             commands::get_vfio_commands,
             commands::get_setup_script,
+            commands::generate_setup_script,
+            commands::get_logs,
+            commands::log_event,
+            commands::clear_logs,
             commands::create_vm,
             commands::delete_vm,
             commands::start_vm,

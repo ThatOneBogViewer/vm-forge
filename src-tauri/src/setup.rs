@@ -1,4 +1,4 @@
-use crate::models::PciDevice;
+use crate::models::{PciDevice, SetupOptions};
 
 pub fn detect_distro_pkg_manager() -> &'static str {
     if std::path::Path::new("/usr/bin/apt").exists() { "apt" }
@@ -8,48 +8,60 @@ pub fn detect_distro_pkg_manager() -> &'static str {
     else { "unknown" }
 }
 
+/// Backwards-compatible entry point used by the GPU page.
 pub fn build_full_setup_script(selected_gpu_addrs: &[String], all_devices: &[PciDevice]) -> String {
+    build_setup_script(selected_gpu_addrs, all_devices, &SetupOptions::default())
+}
+
+/// Generate a reviewable, customizable Linux setup script.
+/// VM Forge never runs this automatically; it only writes text to the clipboard / UI.
+pub fn build_setup_script(
+    selected_gpu_addrs: &[String],
+    all_devices: &[PciDevice],
+    options: &SetupOptions,
+) -> String {
     let pm = detect_distro_pkg_manager();
-    let install = match pm {
-        "apt" => "sudo apt update && sudo apt install -y qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools libvirt-daemon-system libvirt-clients virt-manager",
-        "dnf" => "sudo dnf install -y @virtualization qemu-kvm qemu-img edk2-ovmf swtpm swtpm-tools virt-manager libvirt",
-        "pacman" => "sudo pacman -S --needed --noconfirm qemu-full edk2-ovmf swtpm virt-manager libvirt dnsmasq",
-        "zypper" => "sudo zypper install -y qemu-x86 qemu-tools ovmf swtpm virt-manager libvirt",
-        _ => "# Install qemu, ovmf/edk2, swtpm, libvirt using your package manager",
+    let install_line = install_command(pm, options);
+    let bridge = sanitize_interface(&options.bridge_name);
+
+    let selected: Vec<&PciDevice> = all_devices
+        .iter()
+        .filter(|d| selected_gpu_addrs.contains(&d.address))
+        .collect();
+    let ids: Vec<String> = selected
+        .iter()
+        .filter(|d| d.vendor_id != "0000" && d.device_id != "0000")
+        .map(|d| format!("{}:{}", d.vendor_id, d.device_id))
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    let vfio_ids = if ids.is_empty() {
+        "# TODO: replace with your GPU IDs (lspci -nn -s <address>)".to_string()
+    } else {
+        ids.join(",")
     };
 
-    let selected: Vec<&PciDevice> = all_devices.iter().filter(|d| selected_gpu_addrs.contains(&d.address)).collect();
-    let ids: Vec<String> = selected.iter()
-        .map(|d| format!("{}:{}", d.vendor_id, d.device_id))
-        .collect::<std::collections::BTreeSet<_>>().into_iter().collect();
-    let vfio_ids = if ids.is_empty() { "10de:xxxx,10de:yyyy".to_string() } else { ids.join(",") };
+    let language_note = if options.language.eq_ignore_ascii_case("de") {
+        "# Sprache: Deutsch | VM Forge Setup-Assistent"
+    } else {
+        "# Language: English | VM Forge setup assistant"
+    };
 
-    format!(r#"#!/usr/bin/env bash
-set -euo pipefail
+    let libvirt_section = if options.install_libvirt {
+        "echo \"[2/6] Enabling libvirt...\"\nif command -v systemctl >/dev/null 2>&1; then\n  sudo systemctl enable --now libvirtd || true\nfi"
+    } else {
+        "echo \"[2/6] Libvirt skipped by configuration\""
+    };
 
-echo "== VM Forge setup =="
-echo "This script installs virtualization packages and configures VFIO/IOMMU for GPU passthrough."
-echo "Review it before running. It will use sudo."
-echo
+    let group_section = if options.install_qemu || options.install_libvirt {
+        "echo \"[3/6] Adding $USER to kvm/libvirt groups...\"\nsudo usermod -aG kvm \"$USER\" || true\nsudo usermod -aG libvirt \"$USER\" || true\nsudo usermod -aG input \"$USER\" || true"
+    } else {
+        "echo \"[3/6] Group changes skipped by configuration\""
+    };
 
-# 1) Install packages
-echo "[1/5] Installing packages..."
-{install}
-
-# 2) Enable libvirt (if present)
-echo "[2/5] Enabling libvirt..."
-if command -v systemctl >/dev/null 2>&1; then
-  sudo systemctl enable --now libvirtd || true
-fi
-
-# 3) Add user to kvm/libvirt groups
-echo "[3/5] Adding $USER to kvm/libvirt groups..."
-sudo usermod -aG kvm "$USER" || true
-sudo usermod -aG libvirt "$USER" || true
-sudo usermod -aG input "$USER" || true
-
-# 4) IOMMU kernel parameters (GRUB)
-echo "[4/5] Checking IOMMU..."
+    let vfio_section = if options.install_vfio {
+        format!(
+            r#"echo "[4/6] Checking IOMMU + writing VFIO config..."
 if [ -d /sys/firmware/efi ]; then
   echo "UEFI system detected."
 else
@@ -63,11 +75,9 @@ else
   echo "Add one of these to GRUB_CMDLINE_LINUX_DEFAULT in /etc/default/grub:"
   echo "  Intel CPU: intel_iommu=on iommu=pt"
   echo "  AMD CPU:   amd_iommu=on iommu=pt"
-  echo "Then run: sudo grub-mkconfig -o /boot/grub/grub.cfg (or update-grub) and reboot."
+  echo "Then run: sudo update-grub  (or sudo grub-mkconfig -o /boot/grub/grub.cfg) and reboot."
 fi
 
-# 5) VFIO config (only meaningful when GPU IDs are set)
-echo "[5/5] Writing VFIO config..."
 sudo mkdir -p /etc/modprobe.d
 cat <<'EOF' | sudo tee /etc/modprobe.d/vfio.conf
 options vfio-pci ids={vfio_ids}
@@ -79,30 +89,153 @@ softdep amdgpu pre: vfio-pci
 softdep radeon pre: vfio-pci
 EOF
 
-# Ensure vfio modules load early
 if [ -f /etc/mkinitcpio.conf ]; then
-  echo "Arch-based system detected (mkinitcpio). Ensure vfio modules are in MODULES=() and rebuild initramfs: sudo mkinitcpio -P"
+  echo "Arch detected. Add vfio vfio_iommu_type1 vfio_pci to MODULES, then run: sudo mkinitcpio -P"
 elif [ -d /etc/initramfs-tools ]; then
   cat <<'EOF' | sudo tee /etc/modules-load.d/vfio.conf
 vfio
 vfio_iommu_type1
 vfio_pci
 EOF
-  echo "Updating initramfs..."
   sudo update-initramfs -u || true
 elif [ -d /etc/dracut.conf.d ]; then
   cat <<'EOF' | sudo tee /etc/dracut.conf.d/vfio.conf
 add_drivers+=" vfio vfio_iommu_type1 vfio_pci "
 EOF
-  echo "Rebuild dracut: sudo dracut -f"
-fi
+  echo "Rebuild initramfs with: sudo dracut -f"
+fi"#,
+            vfio_ids = vfio_ids
+        )
+    } else {
+        "echo \"[4/6] VFIO skipped by configuration\"".to_string()
+    };
 
+    let bridge_section = if options.configure_bridge {
+        format!(
+            r#"echo "[5/6] Preparing bridge {bridge}..."
+if ip link show "{bridge}" >/dev/null 2>&1; then
+  echo "Bridge {bridge} already exists."
+else
+  echo "Bridge {bridge} was not created automatically."
+  echo "Run: sudo ip link add name {bridge} type bridge"
+  echo "Then attach your LAN NIC: sudo ip link set dev <nic> master {bridge}"
+  echo "Finally: sudo ip link set {bridge} up"
+fi"#,
+            bridge = bridge
+        )
+    } else {
+        "echo \"[5/6] Network bridge skipped by configuration\"".to_string()
+    };
+
+    format!(
+        r#"#!/usr/bin/env bash
+set -euo pipefail
+
+{language_note}
+echo "== VM Forge setup =="
+echo "Generated by the VM Forge setup assistant."
+echo "Review every line before running. This script uses sudo and may require a reboot."
+echo
+
+echo "[1/6] Installing selected packages..."
+{install_line}
+
+{libvirt_section}
+
+{group_section}
+
+{vfio_section}
+
+{bridge_section}
+
+echo "[6/6] Verification hints"
+echo "  KVM:     ls -l /dev/kvm"
+echo "  IOMMU:   find /sys/kernel/iommu_groups -type l | head"
+echo "  VFIO:    lsmod | grep vfio"
+echo "  QEMU:    qemu-system-x86_64 --version"
 echo
 echo "== Done =="
-echo "If you changed GRUB or VFIO config, REBOOT is required."
-echo "After reboot, verify: lsmod | grep vfio  and  find /sys/kernel/iommu_groups/ -type l | head"
+echo "If you changed GRUB, VFIO or bridge config, reboot before starting passthrough VMs."
 "#,
-        install = install,
-        vfio_ids = vfio_ids,
+        language_note = language_note,
+        install_line = install_line,
+        libvirt_section = libvirt_section,
+        group_section = group_section,
+        vfio_section = vfio_section,
+        bridge_section = bridge_section,
     )
+}
+
+fn install_command(pm: &str, options: &SetupOptions) -> String {
+    let mut packages: Vec<&str> = Vec::new();
+
+    if options.install_qemu {
+        match pm {
+            "apt" => packages.extend(["qemu-system-x86", "qemu-utils"]),
+            "dnf" => packages.extend(["@virtualization", "qemu-kvm"]),
+            "pacman" => packages.extend(["qemu-full"]),
+            "zypper" => packages.extend(["qemu-x86", "qemu-tools"]),
+            _ => {}
+        }
+    }
+    if options.install_ovmf {
+        match pm {
+            "apt" => packages.extend(["ovmf"]),
+            "dnf" => packages.extend(["edk2-ovmf"]),
+            "pacman" => packages.extend(["edk2-ovmf"]),
+            "zypper" => packages.extend(["ovmf"]),
+            _ => {}
+        }
+    }
+    if options.install_swtpm {
+        match pm {
+            "apt" | "dnf" => packages.extend(["swtpm", "swtpm-tools"]),
+            "pacman" | "zypper" => packages.extend(["swtpm"]),
+            _ => {}
+        }
+    }
+    if options.install_libvirt {
+        match pm {
+            "apt" => packages.extend(["libvirt-daemon-system", "libvirt-clients", "virt-manager"]),
+            "dnf" => packages.extend(["libvirt", "virt-manager"]),
+            "pacman" => packages.extend(["libvirt", "virt-manager", "dnsmasq"]),
+            "zypper" => packages.extend(["libvirt", "virt-manager"]),
+            _ => {}
+        }
+    }
+    if options.configure_bridge {
+        match pm {
+            "apt" | "zypper" => packages.extend(["bridge-utils", "iproute2"]),
+            "dnf" => packages.extend(["bridge-utils", "iproute"]),
+            "pacman" => packages.extend(["iproute2"]),
+            _ => {}
+        }
+    }
+
+    if packages.is_empty() {
+        return "# No packages selected in the assistant".to_string();
+    }
+    if pm == "unknown" {
+        return format!(
+            "# Install these packages with your package manager: {}",
+            packages.join(" ")
+        );
+    }
+
+    match pm {
+        "apt" => format!("sudo apt update && sudo apt install -y {}", packages.join(" ")),
+        "dnf" => format!("sudo dnf install -y {}", packages.join(" ")),
+        "pacman" => format!("sudo pacman -S --needed --noconfirm {}", packages.join(" ")),
+        "zypper" => format!("sudo zypper install -y {}", packages.join(" ")),
+        _ => format!("# sudo <package-manager> install {}", packages.join(" ")),
+    }
+}
+
+fn sanitize_interface(name: &str) -> String {
+    let clean: String = name
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+        .take(15)
+        .collect();
+    if clean.is_empty() { "br0".to_string() } else { clean }
 }

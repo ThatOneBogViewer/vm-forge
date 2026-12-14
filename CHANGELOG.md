@@ -1,5 +1,17 @@
 ﻿# Changelog
 
+## v1.0.1 - 2026-12-14
+
+Polish and reliability pass after the first release.
+
+- Replaced the interface with a black/violet control-center design system: custom animated forge logo, ambient aurora background, tokenized CSS, staggered entrances, shimmer sweeps, pulsing live states, and reduced-motion support.
+- Added a four-step Setup Assistant: language selection, component customization (QEMU, OVMF, SWTPM, libvirt, VFIO, bridge), PCI address entry, review, and script generation.
+- Added a local activity log with VM, download, VFIO, assistant, and UI events, plus filters, refresh, and clear controls.
+- Added localization for the new assistant and log pages in English and German.
+- Hardened Windows builds: VM start/install actions are visibly disabled and blocked in the backend with a clear Linux-host message.
+- Fixed Rust warnings, Linux-only symbol gating, QEMU stderr logging, and setup script customization.
+- Regenerated Tauri icons from the new brand mark and added `docs/DESIGN.md` plus an icon generation script.
+
 ## v1.0.0 - 2026-12-14
 
 Initial release.

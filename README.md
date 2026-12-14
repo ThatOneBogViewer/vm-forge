@@ -19,14 +19,16 @@ The Linux script detects your distro automatically and installs the right artifa
 - Debian family → downloads the `.deb` and installs it with `apt`
 - Fedora, Arch, and everything else → installs the universal `.AppImage` to `~/.local/bin/vm-forge` and adds a desktop entry
 
-Pin a different version with `VMFORGE_VERSION=v1.0.0 curl ... | bash` (Linux) or `$env:VMFORGE_VERSION='v1.0.0'` (Windows).
+Pin a different version with `VMFORGE_VERSION=v1.0.1 curl ... | bash` (Linux) or `$env:VMFORGE_VERSION='v1.0.1'` (Windows).
 
 Manual installers are always available on the [releases page](https://github.com/ThatOneBogViewer/vm-forge/releases/latest).
 
 ## Highlights
 
-- **Master-grade dark UI**: dense control-center layout, refined typography, ambient lighting, responsive panels, and zero gradient slop.
-- **Bilingual interface**: switch between English and German with the `DE` / `EN` button in the titlebar. The choice is remembered locally.
+- **Master-grade black/violet UI**: custom animated forge logo, tokenized design system, ambient lighting, refined typography, and purposeful motion with reduced-motion support.
+- **Bilingual interface**: switch between English and German with the `DE` / `EN` button in the titlebar or inside the Setup Assistant. The choice is remembered locally.
+- **Setup Assistant**: choose language and host components, provide GPU/audio PCI addresses, then generate a reviewable bash script. VM Forge never runs `sudo` for you.
+- **Activity logs**: a local, filterable record of VM actions, ISO downloads, VFIO generation, assistant steps, and errors.
 - **VM lifecycle**: create, start, install from ISO, stop, and delete QEMU VMs with QCOW2 disks.
 - **OS catalog**: Windows 11, Windows 10, Ubuntu, Fedora, Debian, Arch Linux, Linux Mint, Pop!_OS, and NixOS, with direct ISO downloads where available and custom ISO paths as a fallback.
 - **Sane defaults**: UEFI/OVMF, q35 machine, host CPU passthrough, virtio devices for Linux, and TPM/swtpm for Windows 11.
@@ -54,7 +56,7 @@ Known limits:
 
 ## Releases and builds
 
-Release `1.0.0` is published on GitHub. The release workflow builds and attaches:
+Release `1.0.1` is published on GitHub. The release workflow builds and attaches:
 
 - Windows: `VM Forge_1.0.0_x64-setup.exe` (NSIS)
 - Linux: `VM Forge_1.0.0_amd64.deb`
